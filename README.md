@@ -63,7 +63,7 @@ The S3-compatible server will be available at `http://localhost:8080`. Access it
 | `REMOTE_VENDOR`   | Yes      | WebDAV vendor (Tested vendors are nextcloud and owncloud.)                    |
 | `PROXY_ARGS`      | No       | Additional rclone arguments                                                |
 | `AUTH_PROXY_PATH` | No       | Path to custom auth-proxy script (default: `/usr/local/bin/auth-proxy.py`) |
-| `S3_SECRET_KEY`   | Per-user | Shared SigV4 signing secret returned by the bundled auth-proxy script; must not be empty |
+| `S3_SECRET_KEY`   | No | Shared SigV4 signing secret. Required when using `--auth-proxy` mode |
 
 ### PROXY_ARGS Options
 
@@ -72,7 +72,7 @@ Common rclone options for `serve s3`:
 | Option                                | Description                                                                                                                                         |
 |---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
 | `--auth-proxy <path>`                 | Enable per-user authentication (see modes below)                                                                                                    |
-| `--auth-key <access-key-id>,<secret>` | Validate SigV4 signatures in non-proxy mode; ignored by rclone when `--auth-proxy` is enabled                                                       |
+| `--auth-key <access-key-id>,<secret>` | SigV4 authentication. Ignored when using `--auth-proxy` mode                                                       |
 | `--no-check-certificate`              | Disable SSL certificate verification                                                                                                                |
 | `-vv`                                 | Verbose logging (debug level)                                                                                                                       |
 | `--vfs-cache-max-age`                 | Max time since last access of objects in the cache (default 1h0m0s)                                                                                 |
@@ -155,7 +155,6 @@ docker run --rm --network=host \
   -e REMOTE_URL="https://your-server.com/<webdav-path>" \
   -e REMOTE_VENDOR=<vendor> \
   -e PROXY_ARGS="--auth-proxy" \
-  -e AUTH_PROXY_PATH="/usr/local/bin/auth-proxy.py" \
   -v /path/to/custom-auth-proxy.py:/usr/local/bin/auth-proxy.py \
   jankaritech/s3-webdav-proxy
 ```
@@ -181,11 +180,11 @@ The auth-proxy script must:
 
 1. **Read from stdin**: JSON with the S3 access key ID in `user`
    ```json
-   {"user": "<access-key-id>", "client_ip": "127.0.0.1"}
+   {"user": "<access-key-id>"}
    ```
 
 2. **Write to stdout**: JSON with WebDAV backend config and the secret used to
-   verify the S3 signature. The bundled script uses the access key ID as the
+   verify the S3 signature. The bundled script uses the access key ID (`user`) as the
    bearer token and `S3_SECRET_KEY` as the shared secret.
    ```json
    {
@@ -201,10 +200,9 @@ The auth-proxy script must:
 Example implementation (`auth-proxy.py`):
 
 See [docker/auth-proxy.py](docker/auth-proxy.py) for the complete example implementation.
-Custom scripts must supply `_secret_access_key` themselves; `S3_SECRET_KEY`
-is specific to the bundled script. Set `AUTH_PROXY_PATH` explicitly when
-using a custom script, including when mounting it over the default path. See
-the [rclone auth-proxy documentation](https://rclone.org/commands/rclone_serve_s3/#auth-proxy).
+> [!WARNING]
+> When using custom script, `S3_SECRET_KEY` env becomes obsolete. Custom script must handle `_secret_access_key` on its own.
+> See the [rclone auth-proxy documentation](https://rclone.org/commands/rclone_serve_s3/#auth-proxy).
 
 ## Example: Nextcloud Setup
 
