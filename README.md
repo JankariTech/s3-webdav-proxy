@@ -155,6 +155,7 @@ docker run --rm --network=host \
   -e REMOTE_URL="https://your-server.com/<webdav-path>" \
   -e REMOTE_VENDOR=<vendor> \
   -e PROXY_ARGS="--auth-proxy" \
+  -e AUTH_PROXY_PATH="/usr/local/bin/auth-proxy.py" \
   -v /path/to/custom-auth-proxy.py:/usr/local/bin/auth-proxy.py \
   jankaritech/s3-webdav-proxy
 ```
@@ -202,6 +203,7 @@ Example implementation (`auth-proxy.py`):
 See [docker/auth-proxy.py](docker/auth-proxy.py) for the complete example implementation.
 > [!WARNING]
 > When using custom script, `S3_SECRET_KEY` env becomes obsolete. Custom script must handle `_secret_access_key` on its own.
+> Set `AUTH_PROXY_PATH` explicitly when using a custom script, including when mounting it over the default path.
 > See the [rclone auth-proxy documentation](https://rclone.org/commands/rclone_serve_s3/#auth-proxy).
 
 ## Example: Nextcloud Setup
